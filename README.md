@@ -1,4 +1,4 @@
-# Hi, I'm turiddu25
+# Hi, I'm Colin
 
 I build open-source Minecraft side mods and other software projects.
 
