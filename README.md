@@ -1,55 +1,25 @@
-# 💫 About Me:
+# Hi, I'm turiddu25
 
-Hi, I'm **Colin**!  
+I build open-source Minecraft side mods and other software projects.
 
-I'm a **CS student** at the **University of Glasgow** and a passionate developer from **Italy**.  
+## Minecraft Side Mods
 
+- **[CobblePass](https://github.com/turiddu25/cobblepass-free)**: A Battle Pass mod for Cobblemon.
 
+  **Total Downloads** (Modrinth + CurseForge):
 
-## 🔭 Current Projects:
-
-- 🌟 **[Colin-AI](https://github.com/turiddu25/Colin-AI)**: A live AI clone of myself optimised for CPU-only inference, check it out at: https://nardocol.in/ !  
-
-- 🎮 **Minecraft Side Mods**:  
-
-  - [**CobblePass**](https://github.com/turiddu25/cobblepass-free): A Battle Pass mod for Cobblemon.  
-
-    **Total Downloads**:  
-
-    <!-- COBBLEPASS_DOWNLOADS_PLACEHOLDER -->
-      19,752
+  <!-- COBBLEPASS_DOWNLOADS_PLACEHOLDER -->
+      50,268
     <!-- /COBBLEPASS_DOWNLOADS_PLACEHOLDER -->
 
-  - [**SimpleDexRewards**](https://github.com/turiddu25/Cobblemon--Simple-Dex-Rewards): A Pokedex reward system for Cobblemon.  
+- **[SimpleDexRewards](https://modrinth.com/mod/cobblemon-simpledexrewards)**: A Pokedex reward system for Cobblemon.
 
-    **Total Downloads**:  
+  **Total Downloads** (Modrinth + CurseForge):
 
-    <!-- SIMPLEDEXREWARDS_DOWNLOADS_PLACEHOLDER -->
-      15,039
+  <!-- SIMPLEDEXREWARDS_DOWNLOADS_PLACEHOLDER -->
+      34,742
     <!-- /SIMPLEDEXREWARDS_DOWNLOADS_PLACEHOLDER -->
-
-
-
----
-
-
-
-## 🌐 Connect with Me:
-
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-%230077B5.svg?style=for-the-badge&logo=linkedin&logoColor=white)](https://linkedin.com/in/colin-salvatore-nardo)  
-
-[![My AI Clone](https://img.shields.io/badge/My%20AI%20Clone-8A2BE2?style=for-the-badge)](https://nardocol.in)
-
-
-
-
-
-
 
 ---
 
 [![](https://visitcount.itsvg.in/api?id=turiddu25&icon=0&color=1)](https://visitcount.itsvg.in)
-
-
-
-<!-- Proudly created with GPRM ( https://gprm.itsvg.in ) -->

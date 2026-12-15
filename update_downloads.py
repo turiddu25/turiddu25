@@ -1,106 +1,115 @@
 #!/usr/bin/env python3
+"""Refresh the download counters in README.md from Modrinth and CurseForge.
 
-import os
+Both sources are public JSON APIs (no API key, no HTML scraping):
+* Modrinth: https://api.modrinth.com/v2/project/<slug>
+* CurseForge: the public curse.tools mirror of the CurseForge v1 API,
+  with cfwidget as a fallback.
+
+Any failed source aborts the update with a non-zero exit code, so a partial
+or zero number is never written to README.md.
+"""
+
+import json
 import re
-import requests
-from bs4 import BeautifulSoup
+import sys
+import time
+import urllib.parse
+import urllib.request
 
-###############################################################################
-# Configuration
-###############################################################################
+USER_AGENT = "turiddu25-profile-readme/1.0 (+https://github.com/turiddu25)"
 
-# For Modrinth, set your actual project slugs (from the URL)
-MODRINTH_COBBLEPASS_SLUG = "cobble-pass"
-MODRINTH_SDEXREWARDS_SLUG = "cobblemon-simpledexrewards"
+MODRINTH_SLUGS = {
+    "COBBLEPASS": "cobble-pass",
+    "SIMPLEDEXREWARDS": "cobblemon-simpledexrewards",
+}
+CURSEFORGE_SLUGS = {
+    "COBBLEPASS": "cobblemon-cobblepass",
+    "SIMPLEDEXREWARDS": "cobblemon-simpledexrewards",
+}
+CURSEFORGE_GAME_ID = 432  # Minecraft
 
-# For CurseForge, set your project slugs (from the URL)
-CF_COBBLEPASS_SLUG = "cobblemon-cobblepass"
-CF_SDEXREWARDS_SLUG = "cobblemon-simpledexrewards"
 
-###############################################################################
-# Fetch Functions
-###############################################################################
+def fetch_json(url: str, attempts: int = 3) -> dict:
+    last = None
+    for attempt in range(attempts):
+        try:
+            req = urllib.request.Request(
+                url,
+                headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+            )
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return json.load(resp)
+        except Exception as exc:  # network, HTTP or JSON error: retry
+            last = exc
+            if attempt + 1 < attempts:
+                time.sleep(2 ** attempt)
+    raise RuntimeError(f"GET {url} failed: {last}")
 
-def get_modrinth_downloads(slug: str) -> int:
-    """Fetch total downloads from Modrinth by project slug."""
-    url = f"https://api.modrinth.com/v2/project/{slug}"
-    print(f"Fetching Modrinth downloads from: {url}")
+
+def modrinth_downloads(slug: str) -> int:
+    url = "https://api.modrinth.com/v2/project/" + urllib.parse.quote(slug)
+    data = fetch_json(url)
+    downloads = data.get("downloads")
+    if not isinstance(downloads, int):
+        raise RuntimeError(f"Modrinth project {slug!r} returned no download count")
+    return downloads
+
+
+def curseforge_downloads(slug: str) -> int:
+    query = urllib.parse.urlencode({"gameId": CURSEFORGE_GAME_ID, "slug": slug})
     try:
-        resp = requests.get(url)
-        resp.raise_for_status()
-        data = resp.json()
-        return data.get("downloads", 0)
-    except requests.exceptions.RequestException as e:
-        print(f"Failed to fetch Modrinth downloads for {slug}: {e}")
-        return 0
+        data = fetch_json("https://api.curse.tools/v1/cf/mods/search?" + query, attempts=2)
+        mods = data.get("data") or []
+        match = next(
+            (m for m in mods if str(m.get("slug", "")).lower() == slug.lower()),
+            mods[0] if mods else None,
+        )
+        if match and isinstance(match.get("downloadCount"), int):
+            return match["downloadCount"]
+    except Exception as exc:
+        print(f"curse.tools lookup failed for {slug}: {exc}; trying cfwidget")
 
-def scrape_curseforge_downloads(slug: str) -> int:
-    """Scrape total downloads from CurseForge by project slug."""
-    url = f"https://www.curseforge.com/minecraft/mc-mods/{slug}"
-    print(f"Scraping CurseForge downloads from: {url}")
-    try:
-        headers = {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
-        }
-        resp = requests.get(url, headers=headers)
-        resp.raise_for_status()
-        soup = BeautifulSoup(resp.text, "html.parser")
-        
-        downloads_dt = soup.find('dt', string=lambda text: text and 'Downloads' in text)
-        if downloads_dt:
-            download_dd = downloads_dt.find_next_sibling('dd')
-            if download_dd:
-                return int(download_dd.text.replace(",", "").strip())
-        
-        print(f"Could not find download count for {slug}.")
-        return 0
-    except Exception as e:
-        print(f"Failed to scrape CurseForge downloads for {slug}: {e}")
-        return 0
+    url = "https://api.cfwidget.com/minecraft/mc-mods/" + urllib.parse.quote(slug)
+    data = fetch_json(url)
+    downloads = data.get("downloads") or {}
+    if isinstance(downloads, dict) and isinstance(downloads.get("total"), int):
+        return downloads["total"]
+    raise RuntimeError(f"CurseForge project {slug!r} returned no download count")
 
-###############################################################################
-# Main - Update README
-###############################################################################
 
-def update_readme():
-    """Fetch downloads from both sources, combine them, and update README placeholders."""
+def replace_counter(content: str, name: str, total: int) -> str:
+    pattern = re.compile(
+        rf"(<!-- {re.escape(name)} -->)(.*?)(<!-- /{re.escape(name)} -->)",
+        re.DOTALL | re.IGNORECASE,
+    )
+    if not pattern.search(content):
+        raise RuntimeError(f"placeholder {name} not found in README.md")
+    return pattern.sub(
+        lambda m: f"{m.group(1)}\n      {total:,}\n    {m.group(3)}",
+        content,
+        count=1,
+    )
+
+
+def main() -> int:
     try:
         with open("README.md", "r", encoding="utf-8") as f:
             content = f.read()
-    except FileNotFoundError:
-        print("Error: README.md not found. Please ensure the script is in the correct directory.")
-        return
+        for name, mr_slug in MODRINTH_SLUGS.items():
+            modrinth = modrinth_downloads(mr_slug)
+            curseforge = curseforge_downloads(CURSEFORGE_SLUGS[name])
+            total = modrinth + curseforge
+            print(f"{name}: Modrinth {modrinth:,} + CurseForge {curseforge:,} = {total:,}")
+            content = replace_counter(content, f"{name}_DOWNLOADS_PLACEHOLDER", total)
+        with open("README.md", "w", encoding="utf-8", newline="\n") as f:
+            f.write(content)
+        print("README.md updated")
+        return 0
+    except Exception as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
 
-    # Get combined download counts
-    cobblepass_total = get_modrinth_downloads(MODRINTH_COBBLEPASS_SLUG) + scrape_curseforge_downloads(CF_COBBLEPASS_SLUG)
-    sdex_total = get_modrinth_downloads(MODRINTH_SDEXREWARDS_SLUG) + scrape_curseforge_downloads(CF_SDEXREWARDS_SLUG)
-
-    # --- START: CORRECTED CODE ---
-    # This helper function replaces the content between the placeholder tags.
-    def get_updated_content(existing_content, placeholder_name, total_downloads):
-    # Create the regex pattern based on the placeholder name
-        pattern_string = (
-            rf"(<!-- {placeholder_name} -->)(.*?)(<!-- /{placeholder_name} -->)"
-            )
-
-        pattern = re.compile(pattern_string, re.DOTALL | re.IGNORECASE)
-
-        new_inner_content = f"\n      {total_downloads:,}\n    "
-        replacement_string = f"\\1{new_inner_content}\\3"
-
-        return pattern.sub(replacement_string, existing_content)
-
-    # --- END: CORRECTED CODE ---
-
-    content = get_updated_content(content, "COBBLEPASS_DOWNLOADS_PLACEHOLDER", cobblepass_total)
-    content = get_updated_content(content, "SIMPLEDEXREWARDS_DOWNLOADS_PLACEHOLDER", sdex_total)
-    
-    with open("README.md", "w", encoding="utf-8") as f:
-        f.write(content)
-
-    print("\nREADME update complete!")
-    print(f"CobblePass Total Downloads: {cobblepass_total:,}")
-    print(f"SimpleDexRewards Total Downloads: {sdex_total:,}")
 
 if __name__ == "__main__":
-    update_readme()
+    sys.exit(main())
