@@ -9,7 +9,7 @@ I build open-source Minecraft side mods and other software projects.
   **Total Downloads** (Modrinth + CurseForge):
 
   <!-- COBBLEPASS_DOWNLOADS_PLACEHOLDER -->
-      50,391
+      50,409
     <!-- /COBBLEPASS_DOWNLOADS_PLACEHOLDER -->
 
 - **[SimpleDexRewards](https://modrinth.com/mod/cobblemon-simpledexrewards)**: A Pokedex reward system for Cobblemon.
@@ -17,7 +17,7 @@ I build open-source Minecraft side mods and other software projects.
   **Total Downloads** (Modrinth + CurseForge):
 
   <!-- SIMPLEDEXREWARDS_DOWNLOADS_PLACEHOLDER -->
-      34,795
+      34,804
     <!-- /SIMPLEDEXREWARDS_DOWNLOADS_PLACEHOLDER -->
 
 ---
